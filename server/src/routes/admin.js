@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import crypto from 'node:crypto';
 import { z } from 'zod';
-import { query, one, tx, audit } from '../db.js';
+import { query, one, tx, audit, pool } from '../db.js';
+import { makeBackup } from '../backup.js';
 import { requireStaff, hashPassword } from '../auth.js';
 import { parse, notFound, badRequest, conflict, uuid, email, password, HttpError } from '../http.js';
 import { issueCard, publicCard } from '../cards.js';
@@ -120,7 +121,7 @@ router.get('/members', anyStaff, async (req, res) => {
               WHEN 'expired' THEN cur.member_id IS NOT NULL AND NOT (cur.status = 'active' AND cur.expires_at > now())
               WHEN 'none'    THEN cur.member_id IS NULL
               ELSE true END
-      ORDER BY m.created_at DESC LIMIT 200`,
+      ORDER BY m.created_at DESC LIMIT 5000`,
     [like, filter],
   );
   const now = new Date();
@@ -424,10 +425,14 @@ router.get('/redemptions', anyStaff, async (req, res) => {
        JOIN members m ON m.id = r.member_id JOIN cards c ON c.id = r.card_id JOIN staff_users s ON s.id = r.staff_id
       WHERE ($1::date IS NULL OR r.redeemed_on >= $1) AND ($2::date IS NULL OR r.redeemed_on <= $2)
         AND ($3::uuid IS NULL OR r.member_id = $3) AND ($4 OR r.voided_at IS NULL)
-      ORDER BY r.redeemed_at DESC LIMIT 1000`,
+      ORDER BY r.redeemed_at DESC LIMIT 20001`,
     [q.from || null, q.to || null, q.memberId || null, q.includeVoided === 'true'],
   );
+  // 20,000 rows is several months of a busy club; if a range is even bigger, say so instead of cutting silently.
+  const truncated = rows.length > 20000;
+  if (truncated) rows.length = 20000;
   res.json({
+    truncated,
     redemptions: rows.map((r) => ({
       id: r.id, at: r.redeemed_at, day: r.redeemed_on, memberId: r.member_id, memberName: r.member_name,
       cardKind: r.card_kind, cardNumber: r.card_number, staffName: r.staff_name, voidedAt: r.voided_at, voidReason: r.void_reason,
@@ -460,6 +465,15 @@ router.get('/audit', adminOnly, async (req, res) => {
     [entityId || null],
   );
   res.json({ entries: rows });
+});
+
+/** Admin: download a full copy of all data (members, payments, coffees, staff, log) as JSON. */
+router.get('/backup', adminOnly, async (req, res) => {
+  const backup = await makeBackup(pool);
+  await audit({ query }, { ...actor(req), action: 'backup.downloaded', entity: 'backup' });
+  const day = new Date().toISOString().slice(0, 10);
+  res.set('Content-Disposition', `attachment; filename="coffee-club-backup-${day}.json"`);
+  res.json(backup);
 });
 
 // ------------------------------------------------------------------ staff accounts

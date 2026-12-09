@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api } from '../api.js';
+import { api, session } from '../api.js';
 import { useApi, ErrorNote } from '../util.jsx';
 import ConnectPhoneModal, { STAFF_STEPS } from '../ConnectPhoneModal.jsx';
 
@@ -22,6 +22,18 @@ export default function Staff({ me }) {
       act(() => api(`/api/admin/staff/${u.id}`, { method: 'DELETE' }));
     }
   };
+  const [backupBusy, setBackupBusy] = useState(false);
+  const downloadBackup = () => act(async () => {
+    setBackupBusy(true);
+    try {
+      const res = await fetch('/api/admin/backup', { headers: { Authorization: `Bearer ${session.get()?.token}` } });
+      if (!res.ok) throw new Error('Backup failed. Please try again.');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(await res.blob());
+      a.download = `coffee-club-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    } finally { setBackupBusy(false); }
+  });
   const resetPw = (u) => {
     const password = window.prompt(`New password for ${u.name} (min 8 characters):`);
     if (password) patch(u.id, { password });
@@ -67,6 +79,11 @@ export default function Staff({ me }) {
         </div>
         <button className="btn btn-primary">Add</button>
       </form>
+      <section className="card pad narrow-form">
+        <h3>Backup</h3>
+        <p className="muted">Download a full copy of all data — members, payments, free coffees and staff. Keep it somewhere safe (it contains customer details).</p>
+        <button className="btn" onClick={downloadBackup} disabled={backupBusy}>{backupBusy ? 'Preparing…' : '⬇ Download backup'}</button>
+      </section>
       {phoneFor && <ConnectPhoneModal endpoint={`/api/admin/staff/${phoneFor.id}/phone-link`} linkPath="/staff-link"
         title={`Connect ${phoneFor.name}'s phone`} steps={STAFF_STEPS} onClose={() => setPhoneFor(null)} />}
     </div>

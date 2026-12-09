@@ -9,14 +9,22 @@ import { issueCard } from '../cards.js';
 
 const router = Router();
 
-// Slow down credential stuffing / code guessing.
-const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-8', legacyHeaders: false });
+// Many customers share the restaurant's Wi-Fi (one internet address), so the per-address limit is
+// generous. Sign-in codes are 8 random characters (~1 trillion options), so this still stops guessing.
+const tooMany = { error: 'too_many_attempts', message: 'Too many attempts. Please wait a few minutes and try again.' };
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany });
 router.use(authLimiter);
+
+// Password guessing is limited per account (email), wherever the attempts come from.
+const perAccount = rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false, message: tooMany,
+  keyGenerator: (req) => `acct:${String(req.body?.email || '').trim().toLowerCase()}`,
+});
 
 const invalid = () => new HttpError(401, 'invalid_credentials', 'Email or password is incorrect');
 
 // ------------------------------------------------------------------ staff
-router.post('/staff/login', async (req, res) => {
+router.post('/staff/login', perAccount, async (req, res) => {
   const body = parse(z.object({ email, password: z.string().min(1) }), req.body);
   const user = await one('SELECT * FROM staff_users WHERE lower(email) = $1 AND deleted_at IS NULL', [body.email]);
   const ok = await checkPassword(body.password, user?.password_hash);
@@ -82,7 +90,7 @@ router.post('/member/register', async (req, res) => {
   res.status(201).json(memberAuthResponse(member));
 });
 
-router.post('/member/login', async (req, res) => {
+router.post('/member/login', perAccount, async (req, res) => {
   const body = parse(z.object({ email, password: z.string().min(1) }), req.body);
   const m = await one('SELECT * FROM members WHERE lower(email) = $1 AND deleted_at IS NULL AND deactivated_at IS NULL', [body.email]);
   if (!m || !(await checkPassword(body.password, m.password_hash))) throw invalid();
@@ -113,7 +121,7 @@ router.post('/member/link', async (req, res) => {
 });
 
 /** Members registered at the counter set their password with the one-time activation code. */
-router.post('/member/claim', async (req, res) => {
+router.post('/member/claim', perAccount, async (req, res) => {
   const body = parse(z.object({
     email,
     code: z.string().trim().toUpperCase().min(6).max(12),

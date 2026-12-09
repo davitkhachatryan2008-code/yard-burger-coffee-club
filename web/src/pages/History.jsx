@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApi, useFormatters, useConfig, todayIn, ErrorNote } from '../util.jsx';
 
+const SHOWN = 500; // rows drawn on screen; the CSV export always has every row
+
 export default function History({ isAdmin }) {
   const { timezone } = useConfig();
   const today = todayIn(timezone);
@@ -44,11 +46,13 @@ export default function History({ isAdmin }) {
         <span className="muted">{data?.redemptions.length ?? 0} redemptions</span>
       </div>
       <ErrorNote error={error || actionError} />
+      {data?.truncated && <div className="note note-error">This date range has more than 20,000 coffees — only the newest 20,000 are included. Choose a shorter range.</div>}
+      {data?.redemptions.length > SHOWN && <p className="muted small">Showing the newest {SHOWN} here. <b>Export CSV</b> includes all {data.redemptions.length}.</p>}
       <div className="card">
         <table className="table">
           <thead><tr><th>Day</th><th>Time</th><th>Member</th><th className="hide-sm">Card</th><th className="hide-sm">Staff</th><th></th></tr></thead>
           <tbody>
-            {data?.redemptions.map((r) => (
+            {data?.redemptions.slice(0, SHOWN).map((r) => (
               <tr key={r.id} className={r.voidedAt ? 'voided' : ''}>
                 <td>{fmt.day(r.day)}</td><td>{fmt.time(r.at)}</td>
                 <td><Link to={`/members/${r.memberId}`}>{r.memberName}</Link></td>

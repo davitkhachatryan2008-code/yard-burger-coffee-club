@@ -25,6 +25,7 @@ export default function Members() {
         </select>
       </div>
       <ErrorNote error={error} />
+      {data && <p className="muted small">{data.members.length} {data.members.length === 1 ? 'member' : 'members'}</p>}
       <div className="card">
         {loading && !data ? <p className="muted pad">Loading…</p> : data?.members.length === 0 ? <p className="muted pad">No members found.</p> : (
           <table className="table clickable">
