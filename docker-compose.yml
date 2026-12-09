@@ -1,0 +1,41 @@
+# Local / single-server deployment: Postgres + API + web dashboard.
+#   cp .env.example .env   (edit secrets)   then:   docker compose up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: coffee
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: coffeeclub
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coffee -d coffeeclub"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./server
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgres://coffee:${POSTGRES_PASSWORD}@db:5432/coffeeclub
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      RESTAURANT_TIMEZONE: ${RESTAURANT_TIMEZONE:-America/Los_Angeles}
+      MEMBERSHIP_PRICE_CENTS: ${MEMBERSHIP_PRICE_CENTS:-2000}
+      CLUB_NAME: ${CLUB_NAME:-Coffee Club}
+      CORS_ORIGINS: ${PUBLIC_WEB_URL:-http://localhost:8080}
+      PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:-http://localhost:8080}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      NODE_ENV: production
+    ports: ["4000:4000"]   # the mobile app talks to this (put HTTPS in front in production)
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ["8080:80"]
+
+volumes:
+  pgdata:

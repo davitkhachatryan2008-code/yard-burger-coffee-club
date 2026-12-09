@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coffee Club on your phone — Yard Burger</title>
+<style>
+  @page { size: letter; margin: 0; }
+  :root { --brown: #2b1d14; --orange: #cd8b4f; --cream: #f7f3ee; --muted: #6f6259; --line: #e6ddd3; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #fff; color: var(--brown); font-family: "Segoe UI", -apple-system, Helvetica, Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 8.5in; height: 11in; padding: .4in .5in .3in; display: flex; flex-direction: column; gap: .13in; overflow: hidden; margin: 0 auto; }
+
+  header { display: flex; align-items: center; gap: .18in; border-bottom: 3px solid var(--orange); padding-bottom: .12in; }
+  header img { width: .72in; height: .72in; border-radius: .16in; }
+  header h1 { margin: 0; font-size: 25pt; letter-spacing: -.3px; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 11pt; }
+
+  .start { display: flex; gap: .25in; align-items: center; background: var(--cream); border-radius: .14in; padding: .1in .25in; }
+  .start h2 { margin: 0 0 4px; font-size: 14pt; }
+  .start p { margin: 0; font-size: 10.5pt; line-height: 1.4; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: .25in; flex: 1; }
+  .col h2 { margin: 0 0 .08in; font-size: 15pt; display: flex; align-items: center; gap: 8px; }
+  .col h2 small { font-weight: 400; color: var(--muted); font-size: 10pt; }
+  .step { display: flex; gap: .16in; align-items: center; padding: .05in 0; border-top: 1px solid var(--line); }
+  .step:first-of-type { border-top: 0; }
+  .txt { font-size: 10.5pt; line-height: 1.38; }
+  .txt b.n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--orange); color: #fff; font-size: 10pt; margin-right: 5px; }
+
+  footer { font-size: 9.5pt; color: var(--muted); border-top: 1px solid var(--line); padding-top: .08in; line-height: 1.4; }
+  footer b { color: var(--brown); }
+
+  /* ---------- phone mockups ---------- */
+  .phone { flex: none; width: 82px; height: 144px; border-radius: 16px; background: #1b1b1d; padding: 5px; position: relative; }
+  .scr { width: 100%; height: 100%; border-radius: 12px; background: #fff; overflow: hidden; position: relative; font-size: 6.5px; }
+  .phone.ios .scr::before { content: ""; position: absolute; top: 4px; left: 50%; transform: translateX(-50%); width: 26px; height: 7px; border-radius: 6px; background: #1b1b1d; z-index: 2; }
+  .phone.and .scr::before { content: ""; position: absolute; top: 4px; left: 50%; transform: translateX(-50%); width: 6px; height: 6px; border-radius: 50%; background: #1b1b1d; z-index: 2; }
+  .mk { outline: 2.5px solid var(--orange); outline-offset: 1px; box-shadow: 0 0 0 5px rgba(205,139,79,.35); border-radius: 5px; position: relative; z-index: 3; }
+  .ring { position: absolute; border: 2.5px solid var(--orange); border-radius: 50%; box-shadow: 0 0 0 3px rgba(205,139,79,.3); z-index: 3; }
+  .tap { position: absolute; z-index: 4; font-size: 13px; }
+
+  /* camera */
+  .cam { background: #3b3a38; height: 100%; display: grid; place-items: center; }
+  .cam .frame { width: 54px; height: 54px; border: 2px solid #ffd60a; border-radius: 6px; padding: 5px; background: #fff; }
+  .cam .frame i { display: block; width: 100%; height: 100%; background:
+      linear-gradient(90deg, #000 0 30%, transparent 30% 70%, #000 70%) 0 0/100% 30% no-repeat,
+      linear-gradient(90deg, #000 0 30%, transparent 30%) 0 100%/100% 30% no-repeat,
+      repeating-linear-gradient(45deg, #000 0 3px, #fff 3px 6px) 50% 50%/40% 40% no-repeat; }
+  .chip { position: absolute; left: 7px; right: 7px; top: 16px; background: #ffd60a; color: #000; border-radius: 8px; padding: 4px 5px; font-weight: 600; text-align: center; line-height: 1.25; }
+  .chip.and { background: #fff; color: #1a73e8; border-radius: 12px; top: auto; bottom: 22px; }
+
+  /* web page (card) */
+  .bar { height: 22px; background: #f2f2f4; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; color: #555; }
+  .bar.and { justify-content: space-between; padding: 0 6px 3px 6px; }
+  .bar .url { background: #e3e3e8; border-radius: 6px; padding: 1px 8px; }
+  .site { padding: 7px; }
+  .site .title { font-weight: 700; font-size: 7.5px; margin-bottom: 5px; }
+  .site .card { border: 1px solid var(--line); border-radius: 5px; height: 48px; padding: 4px; display: flex; justify-content: space-between; }
+  .site .card .nm { font-style: italic; font-family: Georgia, serif; font-size: 8px; }
+  .site .card .q { width: 26px; height: 26px; align-self: flex-end; background: repeating-linear-gradient(90deg, #000 0 2px, #fff 2px 4px); }
+  .site .ln { height: 5px; background: #eee; border-radius: 3px; margin-top: 6px; }
+  .site .ln.s { width: 60%; }
+  .tool { position: absolute; bottom: 0; left: 0; right: 0; height: 24px; background: #f2f2f4; display: flex; justify-content: space-around; align-items: center; color: #1a73e8; font-size: 10px; }
+
+  /* sheets / menus */
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.35); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #f2f2f4; border-radius: 10px 10px 0 0; padding: 6px; }
+  .sheet .row { background: #fff; padding: 5px 6px; display: flex; justify-content: space-between; border-bottom: 1px solid #e5e5ea; }
+  .sheet .row:first-child { border-radius: 6px 6px 0 0; }
+  .sheet .row:last-child { border-radius: 0 0 6px 6px; border-bottom: 0; }
+  .menu { position: absolute; top: 24px; right: 3px; width: 72px; background: #fff; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.3); padding: 3px 0; }
+  .menu div { padding: 4px 6px; }
+  .hl { background: #fbeee2; font-weight: 700; }
+
+  .dialog { position: absolute; left: 7px; right: 7px; top: 50px; background: #fff; border-radius: 10px; padding: 8px; text-align: left; }
+  .dialog .row2 { display: flex; align-items: center; gap: 5px; margin: 6px 0; }
+  .dialog img { width: 16px; height: 16px; border-radius: 4px; }
+  .dialog .acts { display: flex; justify-content: flex-end; gap: 8px; color: #1a73e8; font-weight: 700; }
+
+  .add-top { height: 32px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 6px 4px; background: #f2f2f4; color: #007aff; font-weight: 600; }
+  .add-body { padding: 8px 6px; display: flex; gap: 6px; align-items: center; }
+  .add-body img { width: 22px; height: 22px; border-radius: 5px; }
+
+  /* home screen */
+  .home { height: 100%; background: linear-gradient(160deg, #e9b98c, #8a5a3b 70%, #2b1d14); padding: 20px 6px 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 24px; gap: 7px 5px; }
+  .home span { background: rgba(255,255,255,.45); border-radius: 6px; }
+  .home .app { background: none; display: flex; flex-direction: column; align-items: center; color: #fff; font-size: 5px; position: relative; }
+  .home .app img { width: 18px; height: 18px; border-radius: 5px; }
+  .phone.and .home span, .phone.and .home .app img { border-radius: 50%; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <img src="../web/public/icon-192.png" alt="">
+    <div>
+      <h1>Your Coffee Club card — on your phone</h1>
+      <p>Takes 1 minute. No app store, no password. Just scan and add it to your home screen.</p>
+    </div>
+  </header>
+
+  <!-- Step 1: both phones -->
+  <section class="start">
+    <div class="phone ios"><div class="scr">
+      <div class="cam"><div class="frame"><i></i></div></div>
+      <div class="chip mk">Open in Safari<br><span style="font-weight:400">yard-burger…railway.app</span></div>
+    </div></div>
+    <div>
+      <h2><b style="color:var(--orange)">1.</b> Scan the code at the counter</h2>
+      <p>Ask our staff to show your <b>“Connect phone”</b> code.<br>
+        Open your phone’s <b>camera</b>, point it at the code, and <b>tap the link</b> that appears.<br>
+        Your Coffee Club card opens — you are already signed in. Now add it to your home screen ↓</p>
+    </div>
+  </section>
+
+  <div class="cols">
+
+    <!-- iPhone -->
+    <section class="col">
+      <h2>📱 iPhone <small>(in Safari)</small></h2>
+
+      <div class="step">
+        <div class="phone ios"><div class="scr">
+          <div class="bar"><span class="url">yard-burger…</span></div>
+          <div class="site"><div class="title">Yard Burger Coffee Club</div>
+            <div class="card"><span class="nm">Hi!</span><span class="q"></span></div>
+            <div class="ln"></div><div class="ln s"></div></div>
+          <div class="tool"><span>‹</span><span>›</span><span class="mk"><svg width="9" height="11" viewBox="0 0 9 11" fill="none" stroke="#1a73e8" stroke-width="1.2"><path d="M4.5 7V1M2.5 3l2-2 2 2M2 4.5H1v6h7v-6H7"/></svg></span><span>📖</span><span>⧉</span></div>
+        </div></div>
+        <div class="txt"><b class="n">2</b>Tap the <b>Share</b> button <b>(□ with an arrow ↑)</b> at the bottom of the screen.</div>
+      </div>
+
+      <div class="step">
+        <div class="phone ios"><div class="scr">
+          <div class="bar"><span class="url">yard-burger…</span></div>
+          <div class="dim"></div>
+          <div class="sheet">
+            <div class="row"><span>Copy</span><span>⧉</span></div>
+            <div class="row"><span>Add to Reading List</span><span>👓</span></div>
+            <div class="row hl mk"><span>Add to Home Screen</span><span>⊞</span></div>
+            <div class="row"><span>Find on Page</span><span>🔍</span></div>
+          </div>
+        </div></div>
+        <div class="txt"><b class="n">3</b>Scroll down a little and tap <b>“Add to Home Screen”</b>.</div>
+      </div>
+
+      <div class="step">
+        <div class="phone ios"><div class="scr">
+          <div class="add-top"><span>Cancel</span><span style="color:#000">Add to Home</span><span class="mk">Add</span></div>
+          <div class="add-body"><img src="../web/public/icon-192.png" alt=""><div><b>Yard Burger</b><br><span style="color:#888">yard-burger…</span></div></div>
+        </div></div>
+        <div class="txt"><b class="n">4</b>Tap <b>“Add”</b> in the top-right corner.</div>
+      </div>
+
+      <div class="step">
+        <div class="phone ios"><div class="scr">
+          <div class="home"><span></span><span></span><span></span><span></span><span></span><span></span>
+            <div class="app mk"><img src="../web/public/icon-192.png" alt="">Yard Burger</div><span></span></div>
+        </div></div>
+        <div class="txt"><b class="n">5</b>Done! Open <b>Yard Burger</b> from your home screen and show the QR at the counter.<br>
+          <span style="color:var(--muted)">If it asks for a code the first time, type the code our staff showed you.</span></div>
+      </div>
+    </section>
+
+    <!-- Android -->
+    <section class="col">
+      <h2>🤖 Android <small>(in Chrome)</small></h2>
+
+      <div class="step">
+        <div class="phone and"><div class="scr">
+          <div class="bar and"><span>⌂</span><span class="url">yard-burger…</span><span class="mk" style="font-size:10px;font-weight:700;padding:0 3px">⋮</span></div>
+          <div class="site"><div class="title">Yard Burger Coffee Club</div>
+            <div class="card"><span class="nm">Hi!</span><span class="q"></span></div>
+            <div class="ln"></div><div class="ln s"></div></div>
+        </div></div>
+        <div class="txt"><b class="n">2</b>Tap the <b>⋮ menu</b> (three dots) in the top-right corner.</div>
+      </div>
+
+      <div class="step">
+        <div class="phone and"><div class="scr">
+          <div class="bar and"><span>⌂</span><span class="url">yard-burger…</span><span style="font-size:10px;font-weight:700">⋮</span></div>
+          <div class="menu">
+            <div>New tab</div><div>History</div><div>Bookmarks</div>
+            <div class="hl mk">Add to Home screen</div><div>Settings</div>
+          </div>
+        </div></div>
+        <div class="txt"><b class="n">3</b>Tap <b>“Add to Home screen”</b><br><span style="color:var(--muted)">(on some phones it says <b>“Install app”</b>)</span>.</div>
+      </div>
+
+      <div class="step">
+        <div class="phone and"><div class="scr">
+          <div class="bar and"><span>⌂</span><span class="url">yard-burger…</span><span>⋮</span></div>
+          <div class="dim"></div>
+          <div class="dialog"><b>Install app?</b>
+            <div class="row2"><img src="../web/public/icon-192.png" alt=""><span>Yard Burger</span></div>
+            <div class="acts"><span>Cancel</span><span class="mk">Install</span></div></div>
+        </div></div>
+        <div class="txt"><b class="n">4</b>Tap <b>“Install”</b> (or <b>“Add”</b>).</div>
+      </div>
+
+      <div class="step">
+        <div class="phone and"><div class="scr">
+          <div class="home"><span></span><span></span><span></span><span></span><span></span><span></span>
+            <div class="app mk"><img src="../web/public/icon-192.png" alt="">Yard Burger</div><span></span></div>
+        </div></div>
+        <div class="txt"><b class="n">5</b>Done! Open <b>Yard Burger</b> from your home screen and show the QR at the counter.</div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <b>Tips:</b> On iPhone, use <b>Safari</b> — if the link opened in another app, tap “Open in Safari”.
+    The code from our staff works for 30 minutes. No code or it expired? Just ask us for a new one — it takes a second. ☕
+  </footer>
+</div>
+</body>
+</html>

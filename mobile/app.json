@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "Coffee Club",
+    "slug": "coffee-club",
+    "scheme": "coffeeclub",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#2b1d14"
+    },
+    "ios": {
+      "bundleIdentifier": "com.yourcompany.coffeeclub",
+      "buildNumber": "1",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Staff use the camera to scan members' QR codes.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.yourcompany.coffeeclub",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#2b1d14"
+      },
+      "permissions": ["android.permission.CAMERA"],
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
+    },
+    "plugins": [
+      ["expo-camera", { "cameraPermission": "Staff use the camera to scan members' QR codes.", "recordAudioAndroid": false }],
+      "expo-secure-store"
+    ],
+    "extra": {
+      "privacyPolicyUrl": "https://example.com/privacy",
+      "eas": { "projectId": "REPLACE_WITH_EAS_PROJECT_ID" }
+    }
+  }
+}

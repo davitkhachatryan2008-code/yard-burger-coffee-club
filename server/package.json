@@ -1,0 +1,25 @@
+{
+  "name": "coffee-club-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch --env-file=.env src/index.js",
+    "migrate": "node --env-file-if-exists=.env scripts/migrate.js",
+    "create-admin": "node --env-file-if-exists=.env scripts/create-admin.js",
+    "test:db": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f db/tests/scan_card_test.sql && PSQL=\"psql $DATABASE_URL\" bash db/tests/concurrency_test.sh"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.16.0",
+    "stripe": "^19.0.0",
+    "zod": "^4.1.0"
+  }
+}
