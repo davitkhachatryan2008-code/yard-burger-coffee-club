@@ -478,7 +478,7 @@ router.get('/backup', adminOnly, async (req, res) => {
 
 // ------------------------------------------------------------------ staff accounts
 router.get('/staff', adminOnly, async (_req, res) => {
-  const { rows } = await query('SELECT id, email, name, role, active, created_at FROM staff_users WHERE deleted_at IS NULL ORDER BY name');
+  const { rows } = await query('SELECT id, email, name, role, active, is_owner, created_at FROM staff_users WHERE deleted_at IS NULL ORDER BY is_owner DESC, name');
   res.json({ staff: rows });
 });
 
@@ -487,7 +487,7 @@ router.post('/staff', adminOnly, async (req, res) => {
   const u = await tx(async (db) => {
     const { rows: [u] } = await db.query(
       `INSERT INTO staff_users (email, name, role, password_hash) VALUES ($1, $2, $3, $4)
-       RETURNING id, email, name, role, active, created_at`,
+       RETURNING id, email, name, role, active, is_owner, created_at`,
       [body.email, body.name, body.role, await hashPassword(body.password)],
     );
     await audit(db, { ...actor(req), action: 'staff.created', entity: 'staff', entityId: u.id, details: { role: body.role } });
@@ -496,6 +496,13 @@ router.post('/staff', adminOnly, async (req, res) => {
   res.status(201).json({ staff: u });
 });
 
+/** The owner account can only be changed by the owner. Nobody else may disable, demote, delete it, reset its password or sign in as it. */
+async function protectOwner(req, id) {
+  if (id === req.staff.id) return;
+  const row = await one('SELECT is_owner FROM staff_users WHERE id = $1', [id]);
+  if (row?.is_owner) throw new HttpError(403, 'owner_protected', 'The owner account can only be changed by the owner.');
+}
+
 /**
  * Staff "Connect phone" code. Admins can make one for anyone; staff only for themselves.
  * Short (10 min) because it opens a 30-day staff session: a photo of the screen should not stay useful.
@@ -503,6 +510,7 @@ router.post('/staff', adminOnly, async (req, res) => {
 router.post('/staff/:id/phone-link', anyStaff, async (req, res) => {
   const id = parse(uuid, req.params.id);
   if (req.staff.role !== 'admin' && id !== req.staff.id) throw new HttpError(403, 'forbidden');
+  await protectOwner(req, id);
   const code = newActivationCode();
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
   const r = await query(
@@ -518,6 +526,7 @@ router.post('/staff/:id/phone-link', anyStaff, async (req, res) => {
 router.delete('/staff/:id', adminOnly, async (req, res) => {
   const id = parse(uuid, req.params.id);
   if (id === req.staff.id) throw badRequest('cannot_delete_self', 'You cannot delete your own account');
+  await protectOwner(req, id);
   const r = await query(
     `UPDATE staff_users SET deleted_at = now(), login_link_hash = NULL, token_version = token_version + 1
       WHERE id = $1 AND deleted_at IS NULL AND NOT active`,
@@ -539,13 +548,14 @@ router.patch('/staff/:id', adminOnly, async (req, res) => {
   if (id === req.staff.id && (body.active === false || body.role === 'staff')) {
     throw badRequest('cannot_demote_self', 'You cannot deactivate or demote your own account');
   }
+  await protectOwner(req, id);
   const u = await tx(async (db) => {
     const { rows: [u] } = await db.query(
       `UPDATE staff_users SET
          name = coalesce($2, name), role = coalesce($3, role), active = coalesce($4, active),
          password_hash = coalesce($5, password_hash),
          token_version = token_version + CASE WHEN $4 = false OR $5 IS NOT NULL OR $3 IS NOT NULL THEN 1 ELSE 0 END
-       WHERE id = $1 AND deleted_at IS NULL RETURNING id, email, name, role, active, created_at`,
+       WHERE id = $1 AND deleted_at IS NULL RETURNING id, email, name, role, active, is_owner, created_at`,
       [id, body.name ?? null, body.role ?? null, body.active ?? null, body.password ? await hashPassword(body.password) : null],
     );
     if (!u) throw notFound('staff_not_found');

@@ -4,7 +4,7 @@ import path from 'node:path';
 import helmet from 'helmet';
 import cors from 'cors';
 import { config } from './config.js';
-import { pool, one } from './db.js';
+import { pool, one, tx } from './db.js';
 import { hashPassword } from './auth.js';
 import { errorHandler, HttpError } from './http.js';
 import { startEventListener } from './events.js';
@@ -91,6 +91,19 @@ if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
     );
     console.log(`Created first admin ${process.env.ADMIN_EMAIL}`);
   }
+}
+
+// The owner account (protected head admin) is whoever OWNER_EMAIL, or else ADMIN_EMAIL, names.
+// Only someone who controls the server settings can change it.
+const ownerEmail = process.env.OWNER_EMAIL || process.env.ADMIN_EMAIL;
+if (ownerEmail) {
+  await tx(async (db) => {
+    const { rows: [owner] } = await db.query(
+      'SELECT id FROM staff_users WHERE lower(email) = lower($1) AND deleted_at IS NULL', [ownerEmail]);
+    if (!owner) return console.warn(`Owner account ${ownerEmail} not found`);
+    await db.query('UPDATE staff_users SET is_owner = false WHERE is_owner AND id <> $1', [owner.id]);
+    await db.query(`UPDATE staff_users SET is_owner = true, role = 'admin', active = true WHERE id = $1`, [owner.id]);
+  });
 }
 
 await startEventListener();

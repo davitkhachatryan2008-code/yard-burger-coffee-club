@@ -50,19 +50,20 @@ export default function Staff({ me }) {
           <tbody>
             {data?.staff.map((u) => (
               <tr key={u.id} className={u.active ? '' : 'voided'}>
-                <td>{u.name}{u.id === me.id && <span className="chip">you</span>}</td>
+                <td>{u.name}{u.is_owner && <span className="chip chip-owner">👑 Owner</span>}{u.id === me.id && <span className="chip">you</span>}</td>
                 <td className="hide-sm">{u.email}</td>
                 <td>
-                  <select value={u.role} disabled={u.id === me.id} onChange={(e) => patch(u.id, { role: e.target.value })}>
+                  <select value={u.role} disabled={u.id === me.id || u.is_owner} onChange={(e) => patch(u.id, { role: e.target.value })}>
                     <option value="staff">Staff</option><option value="admin">Admin</option>
                   </select>
                 </td>
                 <td>{u.active ? 'Active' : 'Disabled'}</td>
                 <td className="right">
+                  {u.is_owner && u.id !== me.id ? <span className="muted small">Protected — only the owner can change this account</span> : <>
                   {u.active && <><button className="btn btn-s" onClick={() => setPhoneFor(u)}>📱 Connect phone</button>{' '}</>}
                   <button className="btn btn-s" onClick={() => resetPw(u)}>Reset password</button>{' '}
                   {u.id !== me.id && <button className={`btn btn-s ${u.active ? 'btn-danger' : ''}`} onClick={() => patch(u.id, { active: !u.active })}>{u.active ? 'Disable' : 'Enable'}</button>}
-                  {!u.active && u.id !== me.id && <>{' '}<button className="btn btn-s btn-danger" onClick={() => removeStaff(u)}>🗑 Delete</button></>}
+                  {!u.active && u.id !== me.id && <>{' '}<button className="btn btn-s btn-danger" onClick={() => removeStaff(u)}>🗑 Delete</button></>}</>}
                 </td>
               </tr>
             ))}
