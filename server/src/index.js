@@ -57,10 +57,22 @@ app.use('/api/admin', adminRoutes);
 // Single-service deploys: serve the built web dashboard + customer site from the same origin.
 const publicDir = process.env.PUBLIC_DIR || path.join(import.meta.dirname, '..', 'public');
 if (fs.existsSync(path.join(publicDir, 'index.html'))) {
+  // Two home-screen apps from one site: phones read the app manifest from the page's HTML
+  // before any script runs, so the customer pages (/member…) and the staff pages each get
+  // their own HTML pointing at their own manifest, name and icon.
+  const html = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
+  const staffHtml = html
+    .replace('href="/manifest.webmanifest"', 'href="/manifest-staff.webmanifest"')
+    .replace('href="/apple-touch-icon.png"', 'href="/apple-touch-icon-staff.png"')
+    .replace('href="/icon-192.png"', 'href="/icon-staff-192.png"')
+    .replace(/(name="apple-mobile-web-app-title" content=")[^"]*"/, '$1YB Staff"')
+    .replace(/<title>[^<]*<\/title>/, '<title>YB Staff</title>');
+  const isMemberPage = (p) => p === '/member' || p.startsWith('/member/') || p === '/purchase-complete';
+
   app.use(express.static(publicDir, { index: false, maxAge: '1h' }));
   app.use((req, res, next) => {
     if (req.method !== 'GET' || req.path.startsWith('/api/')) return next();
-    res.sendFile(path.join(publicDir, 'index.html'));
+    res.set('Cache-Control', 'no-cache').type('html').send(isMemberPage(req.path) ? html : staffHtml);
   });
   console.log(`Serving web app from ${publicDir}`);
 }

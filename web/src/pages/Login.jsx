@@ -29,7 +29,7 @@ export default function Login({ onLogin }) {
         <ErrorNote error={error} />
         <button className="btn btn-primary btn-block" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         <p className="center" style={{ marginTop: '1rem' }}><Link to="/staff-link">📱 Sign in with a code</Link></p>
-        <p className="muted small center" style={{ marginTop: '1rem' }}>Customer? <Link to="/member">Open your membership card →</Link></p>
+        <p className="muted small center" style={{ marginTop: '1rem' }}>Customer? {/* full page load, so the phone sees the customer app, not the staff app */}<a href="/member">Open your membership card →</a></p>
       </form>
     </div>
   );

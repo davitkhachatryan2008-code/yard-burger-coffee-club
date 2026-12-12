@@ -4,11 +4,8 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import './styles.css';
 
-// Staff pages install as "YB Staff" (opens the staff app); /member keeps the customer app manifest.
-if (!window.location.pathname.startsWith('/member')) {
-  document.querySelector('link[rel="manifest"]')?.setAttribute('href', '/manifest-staff.webmanifest');
-  document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', 'YB Staff');
-}
+// The server picks the home-screen app (customer "Yard Burger" or staff "YB Staff") per page
+// in the HTML itself — see server/src/index.js. Phones read it before this script runs.
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
