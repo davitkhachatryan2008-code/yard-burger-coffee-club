@@ -62,6 +62,7 @@ export default function Scan() {
             <div className="big-icon">⌗</div>
             <h2>Ready to scan</h2>
             <p className="muted">Hold the member's app QR code or physical card up to the camera.</p>
+            <p className="muted small">Tip: hold it about 15–20 cm (a hand's width) away, not right against the camera. Phone screen too dark? Ask them to turn up the brightness.</p>
           </div>
         )}
         {phase === 'checking' && <div className="placeholder"><div className="spinner" /><p>Checking membership…</p></div>}
