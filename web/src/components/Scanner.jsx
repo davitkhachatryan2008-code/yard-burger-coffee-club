@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
+import { loadQrReader, readQr } from '../qrReader.js';
 
 /** Camera QR scanner. Calls onScan(text) once per new code; pauses while `paused`. */
 export default function Scanner({ onScan, paused }) {
-  const id = useRef(`qr-${Math.random().toString(36).slice(2)}`).current;
-  const scanner = useRef(null);
+  const videoRef = useRef(null);
   const last = useRef({ text: '', at: 0 });
   const pausedRef = useRef(paused);
   const onScanRef = useRef(onScan);
@@ -13,54 +12,73 @@ export default function Scanner({ onScan, paused }) {
   onScanRef.current = onScan;
 
   useEffect(() => {
-    let cancelled = false;
-    // QR only (much faster than trying every barcode type), and the phone's own fast reader where it has one.
-    const qr = new Html5Qrcode(id, {
-      verbose: false,
-      formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
-      experimentalFeatures: { useBarCodeDetectorIfSupported: true },
-    });
-    scanner.current = qr;
-    qr.start(
-      { facingMode: 'environment' },
-      {
-        fps: 15,
-        qrbox: (w, h) => { const s = Math.floor(Math.min(w, h) * 0.85); return { width: s, height: s }; },
-        // Sharper picture, so a small printed QR is readable from a comfortable distance
-        // (iPhones can't focus closer than ~15 cm).
-        videoConstraints: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
-      },
-      (text) => {
-        if (pausedRef.current) return;
-        const now = Date.now();
-        if (text === last.current.text && now - last.current.at < 4000) return; // debounce same code
-        last.current = { text, at: now };
-        onScanRef.current(text);
-      },
-      () => {},
-    ).then(() => {
-      // Keep focusing, and zoom in a little where the camera allows it, so the card can be held
-      // farther away (where iPhones can focus) and still fill the frame.
+    let stopped = false;
+    let stream = null;
+    let timer = null;
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    const tick = async () => {
+      if (stopped) return;
+      const video = videoRef.current;
       try {
-        const caps = qr.getRunningTrackCapabilities() || {};
+        if (!pausedRef.current && video && video.readyState >= 2 && video.videoWidth) {
+          // Read the middle of the picture (where the frame is), at full camera sharpness.
+          const vw = video.videoWidth, vh = video.videoHeight;
+          const side = Math.floor(Math.min(vw, vh) * 0.9);
+          const scale = Math.min(1, 1100 / side); // big enough for small codes, small enough to stay fast
+          canvas.width = canvas.height = Math.round(side * scale);
+          ctx.drawImage(video, (vw - side) / 2, (vh - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
+          const text = await readQr(ctx.getImageData(0, 0, canvas.width, canvas.height));
+          const now = Date.now();
+          if (text && !pausedRef.current && !(text === last.current.text && now - last.current.at < 4000)) {
+            last.current = { text, at: now };
+            navigator.vibrate?.(60);
+            onScanRef.current(text);
+          }
+        }
+      } catch { /* one bad frame: try the next */ }
+      if (!stopped) timer = setTimeout(tick, 60);
+    };
+
+    (async () => {
+      try {
+        loadQrReader().catch(() => {}); // start loading the reader while the camera starts
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        });
+        if (stopped) { stream.getTracks().forEach((t) => t.stop()); return; }
+        const video = videoRef.current;
+        video.srcObject = stream;
+        await video.play().catch(() => {});
+        // Keep refocusing, and zoom in a little where the camera allows it: the card can then be
+        // held a hand's width away (where iPhones can focus) and still fill the frame.
+        const track = stream.getVideoTracks()[0];
+        const caps = track.getCapabilities?.() || {};
         const advanced = [];
         if (caps.focusMode?.includes?.('continuous')) advanced.push({ focusMode: 'continuous' });
-        if (caps.zoom?.max >= 1.5) advanced.push({ zoom: Math.min(2, caps.zoom.max) });
-        if (advanced.length) qr.applyVideoConstraints({ advanced }).catch(() => {});
-      } catch { /* not supported: fine */ }
-    }).catch((e) => !cancelled && setError(
-      String(e).includes('NotAllowed') ? 'Camera permission was denied. Allow camera access in the browser settings.'
-        : 'No camera available. Use the card number field below.',
-    ));
+        if (caps.zoom?.max >= 1.5) advanced.push({ zoom: Math.min(1.8, caps.zoom.max) });
+        if (advanced.length) track.applyConstraints({ advanced }).catch(() => {});
+        tick();
+      } catch (e) {
+        if (stopped) return;
+        setError(e?.name === 'NotAllowedError' ? 'Camera permission was denied. Allow camera access in the browser settings.'
+          : 'No camera available. Use the card number field below.');
+      }
+    })();
+
     return () => {
-      cancelled = true;
-      if (qr.isScanning) qr.stop().then(() => qr.clear()).catch(() => {});
+      stopped = true;
+      clearTimeout(timer);
+      stream?.getTracks().forEach((t) => t.stop());
     };
-  }, [id]);
+  }, []);
 
   return (
     <div className="scanner">
-      <div id={id} className="scanner-view" />
+      <video ref={videoRef} className="scanner-video" playsInline muted autoPlay />
+      {!error && <div className="scanner-frame" aria-hidden="true" />}
       {error && <div className="scanner-error">{error}</div>}
     </div>
   );
