@@ -12,7 +12,9 @@ export default function InstallHint({ storageKey = 'cc_staff_install_hint' }) {
     <div className="note note-ok install-hint">
       <b>Add the staff app to your home screen</b>
       <div className="small">{ios
-        ? 'In Safari, tap the Share button (□↑), then “Add to Home Screen”.'
+        ? <>In Safari, tap the Share button (□↑), then “Add to Home Screen”.<br />
+          Then open the orange <b>YB Staff</b> icon. iPhone asks you to sign in once more there —
+          tap <b>📱 Sign in with a code</b> and type the same code (it works for 10 minutes), or use your email.</>
         : 'In Chrome, tap the ⋮ menu, then “Add to Home screen” or “Install app”.'}</div>
       <button className="btn-link" onClick={hide}>Got it</button>
     </div>

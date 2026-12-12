@@ -19,6 +19,8 @@ a { color: var(--brand); }
 .shell { min-height: 100vh; }
 .topbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 1.5rem; padding: .6rem 1.25rem;
   background: var(--ink); color: #f3e9df; flex-wrap: wrap; }
+/* iPhone home-screen app: keep the bar clear of the notch / rounded corners (0 everywhere else) */
+.topbar { padding-top: calc(.6rem + env(safe-area-inset-top)); padding-left: calc(1.25rem + env(safe-area-inset-left)); padding-right: calc(1.25rem + env(safe-area-inset-right)); }
 .brand { font-weight: 700; font-size: 1.05rem; }
 .topbar nav { display: flex; gap: .25rem; flex: 1; overflow-x: auto; }
 .topbar nav a { color: #d9c9b9; text-decoration: none; padding: .45rem .8rem; border-radius: 999px; white-space: nowrap; }
@@ -164,12 +166,13 @@ tr.fresh { animation: flash 2.5s ease-out; }
   .grid2 { grid-template-columns: 1fr; }
   .hide-sm { display: none; }
   .table th, .table td { padding: .6rem .75rem; }
-  .topbar { gap: .5rem; padding: .5rem .75rem; }
+  .topbar { gap: .5rem; padding: calc(.5rem + env(safe-area-inset-top)) calc(.75rem + env(safe-area-inset-right)) .5rem calc(.75rem + env(safe-area-inset-left)); }
   .topbar nav { order: 3; width: 100%; flex-basis: 100%; }
 }
 
 /* ================= customer portal (/member) — mobile first ================= */
-.m-shell { min-height: 100vh; min-height: 100dvh; background: var(--bg); display: flex; flex-direction: column; max-width: 520px; margin: 0 auto; }
+.m-shell { min-height: 100vh; min-height: 100dvh; background: var(--bg); display: flex; flex-direction: column; max-width: 520px; margin: 0 auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 .m-main { flex: 1; padding: 1.25rem 1.1rem 6rem; }
 .m-main h1 { font-size: 1.8rem; margin: .25rem 0 1rem; }
 .m-muted { color: var(--muted); font-size: .95rem; }

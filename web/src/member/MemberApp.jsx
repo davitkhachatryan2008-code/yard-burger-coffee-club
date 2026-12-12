@@ -284,7 +284,9 @@ function InstallHint() {
     <div className="m-card m-install">
       <b>Add to your home screen</b>
       <p className="m-muted">{ios
-        ? 'In Safari, tap the Share button (□↑), then “Add to Home Screen”.'
+        ? <>In Safari, tap the Share button (□↑), then “Add to Home Screen”.<br />
+          Then open <b>Yard Burger</b> from your home screen. If it asks, tap <b>“I have a code from staff”</b> and
+          type the same code — it works for 30 minutes.</>
         : 'In Chrome, tap the ⋮ menu, then “Add to Home screen” or “Install app”.'}</p>
       <button className="m-link" onClick={hide}>Got it</button>
     </div>
