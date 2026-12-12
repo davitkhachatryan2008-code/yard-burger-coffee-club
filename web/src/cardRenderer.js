@@ -106,11 +106,13 @@ export async function cardDataUrl(card) {
  * Printing a PDF avoids browser print quirks (Safari ignores @page sizes and margins), so the
  * card printer (Badgy100) always gets a full-size card. Returns a blob: URL.
  */
-export async function cardPdfUrl(card) {
+export async function cardPdfUrl(card, { autoPrint = false } = {}) {
   const [{ jsPDF }, canvas] = await Promise.all([import('jspdf'), renderCard(card)]);
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: [85.6, 54], compress: true });
   doc.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 85.6, 54, undefined, 'NONE');
   doc.setProperties({ title: `Yard Burger card ${card.cardNumber || ''}`.trim() });
+  // Opens the print window as soon as the PDF shows (Chrome on Mac and Windows; Safari ignores it).
+  if (autoPrint) doc.autoPrint({ variant: 'javascript' });
   return URL.createObjectURL(doc.output('blob'));
 }
 

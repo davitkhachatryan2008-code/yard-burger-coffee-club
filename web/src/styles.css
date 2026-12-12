@@ -213,3 +213,4 @@ tr.fresh { animation: flash 2.5s ease-out; }
 .m-tabs a span { font-size: 1.3rem; line-height: 1.2; }
 .m-tabs a.active { color: var(--brand); font-weight: 700; }
 .chip-owner { background: #f6e3c4; color: #7a4a12; font-weight: 600; }
+.mac-print { max-width: 640px; margin: 0 auto 1.5rem; } .mac-print summary { cursor: pointer; } .mac-print ol { padding-left: 1.2rem; line-height: 1.6; }
